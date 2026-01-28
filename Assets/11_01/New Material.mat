@@ -127,7 +127,7 @@ Material:
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
-    - contrast: 0.91
+    - contrast: 1
     - saturation: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
