@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 public class s14_BloomRenderPass : ScriptableRenderPass
 {
-    // ブラー用マテリアル（13_01AverageBlur など）
+    // ブラー用マテリアル（Kawase式Bloomでは複数回使う）
     private Material blurMaterial_ = null;
 
     // 輝度抽出用マテリアル（14_01LuminanceExtract）
@@ -42,12 +42,59 @@ public class s14_BloomRenderPass : ScriptableRenderPass
         luminanceExtractMaterial_ = luminanceExtractMaterial;
     }
 
+    /// <summary>
+    /// 二つのテクスチャを合成するBlitを組み立てる。
+    /// </summary>
+    /// <param name="renderGraph">使用しているRenderGraph</param>
+    /// <param name="sourceTexture">一つ目の合成元テクスチャ</param>
+    /// <param name="composeTexture">二つ目の合成元テクスチャ（_OtherTextureに渡す）</param>
+    /// <param name="destinationTexture">出力先テクスチャ</param>
+    private void ComposeBlit(
+        RenderGraph renderGraph,
+        TextureHandle sourceTexture,
+        TextureHandle composeTexture,
+        TextureHandle destinationTexture)
+    {
+        // Blitコマンドを自作する（RasterRenderPass）
+        using (IRasterRenderGraphBuilder builder =
+               renderGraph.AddRasterRenderPass("BloomComposite", out CompositePassData passData))
+        {
+            passData.sourceTexture = sourceTexture;
+            passData.otherTexture = composeTexture;
+            passData.destination = destinationTexture;
+            passData.material = compositeTextureMaterial_;
+
+            // 使用するテクスチャを登録
+            builder.UseTexture(passData.sourceTexture);
+            builder.UseTexture(passData.otherTexture);
+
+            // 出力先
+            builder.SetRenderAttachment(passData.destination, 0);
+
+            // 描画関数登録
+            builder.SetRenderFunc((CompositePassData data, RasterGraphContext ctx) =>
+            {
+                // 合成用テクスチャを _OtherTexture に渡す
+                data.material.SetTexture(luminanceBlurTextureId, data.otherTexture);
+
+                // 第三引数はScaleBias（拡縮=1、スクロール=0）
+                Blitter.BlitTexture(
+                    ctx.cmd,
+                    data.sourceTexture,
+                    new Vector4(1, 1, 0, 0),
+                    data.material,
+                    0
+                );
+            });
+        }
+    }
+
     public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
     {
         // nullチェック（何もせず終了）
         if (blurMaterial_ == null || compositeTextureMaterial_ == null || luminanceExtractMaterial_ == null)
         {
-            return; // ★ base.RecordRenderGraph は呼ばない
+            return;
         }
 
         // このフレームの描画リソースを取得
@@ -56,19 +103,23 @@ public class s14_BloomRenderPass : ScriptableRenderPass
         // BackBuffer がターゲットなら読み取り不可なので終了
         if (resourceData.isActiveTargetBackBuffer)
         {
-            return; // ★ base.RecordRenderGraph は呼ばない
+            return;
         }
 
         // カメラのカラーターゲット
         TextureHandle cameraTexture = resourceData.activeColorTexture;
 
-        // ---------- 元サイズ一時テクスチャ ----------
+        // ========= 元サイズ一時テクスチャ（Ping-Pong用に2枚） =========
         TextureDesc originalDesc = renderGraph.GetTextureDesc(cameraTexture);
-        originalDesc.name = "_OriginalTexture";
         originalDesc.depthBufferBits = 0;
-        TextureHandle origTempTexture = renderGraph.CreateTexture(originalDesc);
 
-        // ---------- 縮小テクスチャ ----------
+        originalDesc.name = "_OrigTempA";
+        TextureHandle origTempA = renderGraph.CreateTexture(originalDesc);
+
+        originalDesc.name = "_OrigTempB";
+        TextureHandle origTempB = renderGraph.CreateTexture(originalDesc);
+
+        // ========= 縮小テクスチャ（輝度抽出＆ブラー用） =========
         TextureDesc smallDesc = originalDesc;
         smallDesc.name = "_SmallTempTexture";
         smallDesc.depthBufferBits = 0;
@@ -77,8 +128,8 @@ public class s14_BloomRenderPass : ScriptableRenderPass
         smallDesc.width /= div;
         smallDesc.height /= div;
 
-        smallDesc.format =
-            UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm;
+        // 輝度抽出後は0～1に丸められるのでUNormでOK
+        smallDesc.format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm;
 
         TextureHandle luminanceTexture = renderGraph.CreateTexture(smallDesc);
         TextureHandle luminanceBlurTexture = renderGraph.CreateTexture(smallDesc);
@@ -101,34 +152,15 @@ public class s14_BloomRenderPass : ScriptableRenderPass
         );
         renderGraph.AddBlitPass(blurParams, "BrightnessBlit");
 
-        // ---------- 3) 合成（自作Blit） ----------
-        using (IRasterRenderGraphBuilder builder =
-               renderGraph.AddRasterRenderPass("BloomComposite", out CompositePassData passData))
-        {
-            passData.sourceTexture = cameraTexture;
-            passData.otherTexture = luminanceBlurTexture;
-            passData.destination = origTempTexture;
-            passData.material = compositeTextureMaterial_;
+        // ---------- 3) 合成（川瀬式：複数回合成する） ----------
+        // ※同じTextureHandleを入力と出力に同時に使えないため、交互に出力する
 
-            builder.UseTexture(passData.sourceTexture);
-            builder.UseTexture(passData.otherTexture);
-            builder.SetRenderAttachment(passData.destination, 0);
-
-            builder.SetRenderFunc((CompositePassData data, RasterGraphContext ctx) =>
-            {
-                data.material.SetTexture(luminanceBlurTextureId, data.otherTexture);
-
-                Blitter.BlitTexture(
-                    ctx.cmd,
-                    data.sourceTexture,
-                    new Vector4(1, 1, 0, 0),
-                    data.material,
-                    0
-                );
-            });
-        }
+        // 例：3回合成（回数は課題に合わせて調整）
+        ComposeBlit(renderGraph, cameraTexture, luminanceBlurTexture, origTempA); // 1回目
+        ComposeBlit(renderGraph, origTempA, luminanceBlurTexture, origTempB); // 2回目
+        ComposeBlit(renderGraph, origTempB, luminanceBlurTexture, origTempA); // 3回目
 
         // ---------- 4) 元に戻す ----------
-        renderGraph.AddCopyPass(origTempTexture, cameraTexture, "CopyBloom");
+        renderGraph.AddCopyPass(origTempA, cameraTexture, "CopyBloom");
     }
 }
