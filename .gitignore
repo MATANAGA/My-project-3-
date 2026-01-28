@@ -4,21 +4,23 @@
 [Bb]uild/
 [Bb]uilds/
 [Ll]ogs/
-[Uu]serSettings/
+[Uu]ser[Ss]ettings/
+MemoryCaptures/
+Recordings/
 
-# MemoryCaptures
-[Mm]emoryCaptures/
-
-# Asset meta data
-!/[Aa]ssets/**/*.meta
-
-# IDE
+# Visual Studio / Rider
 .vs/
 .idea/
 *.csproj
 *.sln
 *.user
 *.unityproj
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
 
 # OS
 .DS_Store
