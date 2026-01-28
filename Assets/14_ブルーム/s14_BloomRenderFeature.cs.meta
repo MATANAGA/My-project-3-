@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 54a5b62602c37a04ca14a2524227547f
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - luminanceExtractMaterial: {instanceID: 0}
+  - blurMaterial: {instanceID: 0}
+  - compositeTextureMaterial: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

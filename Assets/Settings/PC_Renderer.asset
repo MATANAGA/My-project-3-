@@ -1,5 +1,21 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7591679103078444477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54a5b62602c37a04ca14a2524227547f, type: 3}
+  m_Name: s14_BloomRenderFeature
+  m_EditorClassIdentifier: Assembly-CSharp::s14_BloomRenderFeature
+  m_Active: 1
+  luminanceExtractMaterial: {fileID: 2100000, guid: 1ba0ccaaa9269f342b6f497b89f852b9, type: 2}
+  blurMaterial: {fileID: 2100000, guid: fba35935a59b1854580337d5496c593f, type: 2}
+  compositeTextureMaterial: {fileID: 2100000, guid: 4b8163e4b731f5244a131ddd8d6b1fd1, type: 2}
 --- !u!114 &-7578874846926570192
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12,8 +28,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd741fc9ea8ba7948b370ab020432a32, type: 3}
   m_Name: PostEffectRenderFeature
   m_EditorClassIdentifier: Assembly-CSharp::PostEffectRenderFeature
-  m_Active: 1
-  postEffectMaterial_: {fileID: 2100000, guid: 3c004473a4d2f7a4396ce3bb8c32e76b, type: 2}
+  m_Active: 0
+  postEffectMaterial_: {fileID: 2100000, guid: 4e94eabb2ca7eb14497384d632c81cad, type: 2}
 --- !u!114 &-6634039397766849611
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26,7 +42,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 69a8aba8d5386c047a769be0e4720b42, type: 3}
   m_Name: ClippingCheckRenderFeature
   m_EditorClassIdentifier: Assembly-CSharp::ClippingCheckRenderFeature
-  m_Active: 1
+  m_Active: 0
   postEffectMaterial_: {fileID: 2100000, guid: f0a641dc5b0b03e4c988542dc8c0a11b, type: 2}
 --- !u!114 &-5920033490936409143
 MonoBehaviour:
@@ -70,7 +86,8 @@ MonoBehaviour:
   - {fileID: 7833122117494664109}
   - {fileID: -7578874846926570192}
   - {fileID: -6634039397766849611}
-  m_RendererFeatureMap: ad6b866f10d7b46c307dcc377b6dd296b51b29fe5028efa3
+  - {fileID: -7591679103078444477}
+  m_RendererFeatureMap: ad6b866f10d7b46c307dcc377b6dd296b51b29fe5028efa343d2400414f0a496
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 0}
